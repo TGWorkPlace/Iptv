@@ -2,188 +2,354 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>IPTV Web Channel Player</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPTV Player</title>
 <style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #0f172a;
-  color: white;
+:root{--bg:#070a16;--panel:#0e1326;--line:#ffffff14;--text:#eef1ff;--mute:#8f98bc;--violet:#8b5cf6;--cyan:#22d3ee;--red:#ff4766;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:radial-gradient(900px 500px at 80% -10%,#8b5cf630,transparent),radial-gradient(700px 500px at 0 100%,#22d3ee18,transparent),var(--bg);min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;background:#070a16e6;border-bottom:1px solid var(--line)}
+.logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--cyan))}
+h1{font-size:18px}
+.live{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;background:#ff476622;color:var(--red);font-size:11px;font-weight:700}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+#menuBtn{display:none;margin-left:auto;width:44px;height:44px;font-size:22px}
+#menu{position:fixed;top:60px;right:10px;z-index:30;display:grid;min-width:200px;padding:6px;background:#151b35;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #0009}
+#menu button{padding:12px;text-align:left;border-radius:8px}
+#menu button:hover{background:#ffffff10}
+main{display:grid;grid-template-columns:clamp(280px,28%,380px) minmax(0,1fr);height:calc(100vh - 56px);height:calc(100dvh - 56px)}
+.sidebar{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:#0b1020cc}
+.tools{padding:14px 14px 8px}
+.search{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.search:focus-within{border-color:var(--violet)}
+.search input{flex:1;min-width:0;height:44px;background:none;border:0;outline:0;font-size:16px}
+.search input::-webkit-search-cancel-button{display:none}
+#count{margin-top:8px;color:var(--mute);font-size:13px}
+#scroller{flex:1;overflow-y:auto;padding:0 10px 14px}
+.channel{display:flex;width:100%;align-items:center;gap:12px;padding:10px;margin-bottom:6px;text-align:left;background:#ffffff06;border:1px solid transparent;border-radius:14px;transition:background .2s,border-color .2s,transform .2s}
+.channel:hover{background:#ffffff10;transform:translateX(3px)}
+.channel.active{background:linear-gradient(100deg,#8b5cf640,#22d3ee14);border-color:var(--violet)}
+.thumb{position:relative;flex:none;width:52px;height:40px;border-radius:9px;background:#1b2240;display:grid;place-items:center;overflow:hidden;font-weight:700;color:var(--cyan)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:3px;background:#1b2240}
+.meta{flex:1;min-width:0}
+.meta b,.meta small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.meta b{font-weight:600}
+.meta small{color:var(--mute);font-size:12px}
+.eq{display:none;gap:2px;align-items:flex-end;height:14px}
+.active .eq{display:flex}
+.eq i{width:3px;height:100%;background:var(--cyan);transform-origin:bottom;animation:eq .8s infinite alternate}
+.eq i:nth-child(2){animation-delay:.3s}.eq i:nth-child(3){animation-delay:.55s}
+.skel{height:62px;margin-bottom:6px;border-radius:14px;background:linear-gradient(90deg,#ffffff06 25%,#ffffff12 50%,#ffffff06 75%) 0/200% 100%;animation:shine 1.3s linear infinite}
+.empty{padding:36px 16px;text-align:center;color:var(--mute)}
+.btn{margin-top:12px;padding:10px 18px;border-radius:10px;font-weight:600;color:#fff;background:linear-gradient(120deg,var(--violet),#4f6ef7)}
+.watch{min-width:0;overflow-y:auto;padding:24px}
+.stage,.info{width:100%;max-width:calc((100vh - 240px)*16/9);min-width:min(100%,480px);margin:0 auto}
+.player{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #8b5cf650;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px #0008,0 0 50px #8b5cf622}
+video{width:100%;height:100%;display:block;background:#000}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;background:#05070fd9}
+.spinner{width:46px;height:46px;border:4px solid #ffffff22;border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}
+#loading{background:#05070f80;pointer-events:none}
+#badge{position:absolute;top:12px;left:12px;display:flex;gap:8px;max-width:80%;pointer-events:none}
+#badge .live{background:#000c}
+#badgeName{padding:2px 9px;border-radius:99px;background:#000b;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.info{margin-top:16px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.info h2{font-size:20px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;color:var(--mute)}
+#status[data-s=Loading]{color:var(--cyan)}#status[data-s=Playing]{color:#4ade80}#status[data-s=Error]{color:var(--red)}
+@keyframes pulse{50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shine{to{background-position:-200% 0}}
+@keyframes eq{from{transform:scaleY(.25)}}
+@media (max-width:800px){
+  #menuBtn{display:block}
+  main{display:flex;flex-direction:column;height:auto}
+  .watch{display:contents}
+  .stage{order:1;position:sticky;top:56px;z-index:10;max-width:none;min-width:0;background:var(--bg);padding:8px}
+  .player{border-radius:12px}
+  .info{order:2;max-width:none;min-width:0;width:auto;margin:0 8px}
+  .sidebar{order:3;border:0;background:none;scroll-margin-top:calc(56px + 56.25vw)}
+  .tools{padding:12px 8px 8px}
+  #scroller{overflow:visible;padding:0 8px 24px}
 }
-
-header {
-  padding: 10px;
-  background: #1e293b;
-  text-align: center;
-  font-size: 20px;
-  font-weight: bold;
-}
-
-.container {
-  display: flex;
-  height: 100vh;
-}
-
-.sidebar {
-  width: 30%;
-  overflow-y: auto;
-  background: #111827;
-  border-right: 1px solid #333;
-}
-
-.search {
-  padding: 10px;
-}
-
-.search input {
-  width: 100%;
-  padding: 8px;
-  border-radius: 8px;
-  border: none;
-}
-
-.channel {
-  padding: 10px;
-  cursor: pointer;
-  border-bottom: 1px solid #222;
-}
-
-.channel:hover {
-  background: #1f2937;
-}
-
-.player-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-video {
-  width: 100%;
-  height: 70%;
-  background: black;
-}
-
-.info {
-  padding: 10px;
-  background: #020617;
-}
+@media (max-width:800px) and (max-height:500px){.stage{position:static}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:3s!important;transition:none!important}}
 </style>
-
 </head>
 <body>
+<header>
+  <div class="logo" aria-hidden="true">▶</div>
+  <h1>IPTV Player</h1>
+  <span class="live">LIVE</span>
+  <button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+</header>
+<nav id="menu" hidden>
+  <button data-go="search">Search channels</button>
+  <button data-go="top">Back to player</button>
+  <button data-go="reload">Reload playlist</button>
+</nav>
 
-<header>📺 IPTV Web Player</header>
-
-<div class="container">
-
-  <div class="sidebar">
-    <div class="search">
-      <input type="text" id="search" placeholder="Search channel...">
+<main>
+  <aside class="sidebar" id="sidebar">
+    <div class="tools">
+      <div class="search">
+        <span aria-hidden="true">🔍</span>
+        <input type="search" id="search" placeholder="Search channel..." aria-label="Search channels" autocomplete="off">
+        <button id="clear" aria-label="Clear search" hidden>✕</button>
+      </div>
+      <p id="count" aria-live="polite">Loading channels…</p>
     </div>
-    <div id="channelList"></div>
-  </div>
+    <div id="scroller"><div id="channelList"></div></div>
+  </aside>
 
-  <div class="player-area">
-    <video id="video" controls autoplay></video>
-    <div class="info" id="info">Select a channel</div>
-  </div>
-
-</div>
+  <section class="watch">
+    <div class="stage">
+      <div class="player">
+        <video id="video" controls autoplay playsinline></video>
+        <div id="badge" hidden><span class="live">LIVE</span><span id="badgeName"></span></div>
+        <div class="overlay" id="loading" hidden><div class="spinner" aria-label="Loading stream"></div></div>
+        <div class="overlay" id="error" hidden>
+          <strong>This stream couldn’t play</strong>
+          <p id="errorText"></p>
+          <button class="btn" id="retry">Try again</button>
+        </div>
+      </div>
+    </div>
+    <div class="info">
+      <h2 id="info">Select a channel</h2>
+      <div class="row" id="hint">Pick a channel from the list to start watching.</div>
+      <div class="row" id="statusRow" hidden><span class="live">LIVE</span><span id="status"></span><span id="extra"></span></div>
+    </div>
+  </section>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-
 <script>
 const PLAYLIST_URL = "https://iptv-org.github.io/iptv/index.m3u";
+const BATCH = 80;
+const $ = id => document.getElementById(id);
 
 let allChannels = [];
+let shownChannels = [];
+let rendered = 0;
+let current = null;
 
+/* ---------- Playlist ---------- */
 async function loadPlaylist() {
+  $("channelList").innerHTML = '<div class="skel"></div>'.repeat(8);
+  $("count").textContent = "Loading channels…";
   try {
     const res = await fetch(PLAYLIST_URL);
-    const text = await res.text();
-    parseM3U(text);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    parseM3U(await res.text());
   } catch (err) {
-    alert("Failed to load playlist (CORS issue likely)");
     console.error(err);
+    $("count").textContent = "Playlist unavailable";
+    showEmpty("Failed to load the playlist. Check your connection (or CORS).", "Retry", loadPlaylist);
   }
 }
 
 function parseM3U(data) {
   const lines = data.split("\n");
-  let channels = [];
+  const channels = [];
 
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].startsWith("#EXTINF")) {
-      const name = lines[i].split(",")[1]?.trim();
-      const url = lines[i + 1]?.trim();
+    const line = lines[i].trim();
+    if (!line.startsWith("#EXTINF")) continue;
 
-      if (name && url) {
-        channels.push({ name, url });
-      }
+    const attr = key => line.match(new RegExp(key + '="([^"]*)"'))?.[1] || "";
+    // The name follows the first comma outside quoted attributes
+    const name = line.replace(/"[^"]*"/g, '""').split(",").slice(1).join(",").trim();
+
+    // Skip option lines such as #EXTVLCOPT before the stream URL
+    let j = i + 1;
+    while (j < lines.length && (!lines[j].trim() || (lines[j].startsWith("#") && !lines[j].startsWith("#EXTINF")))) j++;
+    const url = lines[j]?.trim();
+
+    if (name && url && !url.startsWith("#")) {
+      const country = attr("tvg-id").match(/\.([a-z]{2})(@|$)/i)?.[1].toUpperCase();
+      const meta = [country, attr("group-title").replaceAll(";", ", ")].filter(Boolean).join(" · ");
+      channels.push({ name, url, logo: attr("tvg-logo"), meta });
     }
   }
 
   allChannels = channels;
-  displayChannels(channels);
+  filterChannels();
+}
+
+/* ---------- List ---------- */
+function filterChannels() {
+  const query = $("search").value.trim().toLowerCase();
+  $("clear").hidden = !query;
+  const filtered = allChannels.filter(ch => ch.name.toLowerCase().includes(query));
+  const n = x => x.toLocaleString();
+  $("count").textContent = query
+    ? `${n(filtered.length)} results of ${n(allChannels.length)} channels`
+    : `${n(allChannels.length)} channels available`;
+  displayChannels(filtered);
+}
+
+function showEmpty(message, label, action) {
+  const box = document.createElement("div");
+  box.className = "empty";
+  box.textContent = message;
+  if (label) {
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.textContent = label;
+    btn.onclick = action;
+    box.append(document.createElement("br"), btn);
+  }
+  $("channelList").replaceChildren(box);
 }
 
 function displayChannels(channels) {
-  const container = document.getElementById("channelList");
-  container.innerHTML = "";
+  shownChannels = channels;
+  rendered = 0;
+  $("channelList").innerHTML = "";
+  $("scroller").scrollTop = 0;
 
-  channels.forEach(ch => {
-    const div = document.createElement("div");
-    div.className = "channel";
-    div.textContent = ch.name;
+  if (!allChannels.length) return showEmpty("This playlist has no channels.", "Reload", loadPlaylist);
+  if (!channels.length) return showEmpty("No channels match your search.", "Clear search", clearSearch);
+  renderMore();
+}
 
-    div.onclick = () => playStream(ch);
+/* Renders in batches so thousands of channels stay smooth */
+function renderMore() {
+  const frag = document.createDocumentFragment();
 
-    container.appendChild(div);
+  shownChannels.slice(rendered, rendered + BATCH).forEach(ch => {
+    const card = document.createElement("button");
+    card.className = "channel" + (ch === current ? " active" : "");
+    card.innerHTML = '<span class="thumb"></span><span class="meta"><b></b><small></small></span><span class="eq"><i></i><i></i><i></i></span>';
+    const thumb = card.querySelector(".thumb");
+    thumb.textContent = ch.name[0].toUpperCase();
+    if (ch.logo) {
+      const img = new Image();
+      img.loading = "lazy";
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => img.remove();
+      img.src = ch.logo;
+      thumb.appendChild(img);
+    }
+    card.querySelector("b").textContent = ch.name;
+    card.querySelector("small").textContent = ch.meta;
+    card.onclick = () => {
+      document.querySelector(".channel.active")?.classList.remove("active");
+      card.classList.add("active");
+      playStream(ch);
+    };
+    frag.appendChild(card);
   });
+
+  rendered += BATCH;
+  $("channelList").appendChild(frag);
+}
+
+const sentinel = document.createElement("div");
+sentinel.style.height = "1px";
+$("scroller").appendChild(sentinel);
+// Re-observing keeps loading if the sentinel is still on screen
+const observer = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting && rendered < shownChannels.length) {
+    renderMore();
+    requestAnimationFrame(() => { observer.unobserve(sentinel); observer.observe(sentinel); });
+  }
+}, { rootMargin: "300px" });
+observer.observe(sentinel);
+
+/* ---------- Playback ---------- */
+function setStatus(state, message) {
+  $("status").textContent = "Stream status: " + state;
+  $("status").dataset.s = state;
+  $("loading").hidden = state !== "Loading";
+  $("error").hidden = state !== "Error";
+  if (message) $("errorText").textContent = message;
 }
 
 function playStream(channel) {
-  const video = document.getElementById("video");
-  const info = document.getElementById("info");
+  const video = $("video");
+  current = channel;
 
-  info.textContent = "Playing: " + channel.name;
+  $("info").textContent = $("badgeName").textContent = channel.name;
+  $("extra").textContent = channel.meta;
+  $("badge").hidden = $("statusRow").hidden = false;
+  $("hint").hidden = true;
+  setStatus("Loading");
 
   if (window.hls) {
     window.hls.destroy();
+    window.hls = null;
   }
+
+  // Autoplay may be blocked; the video controls still let the viewer press play
+  const start = () => video.play().catch(() => {
+    if (current === channel && !video.error && $("error").hidden) setStatus("Ready");
+  });
 
   if (Hls.isSupported()) {
     const hls = new Hls();
     window.hls = hls;
+    let recovered = false;
 
     hls.loadSource(channel.url);
     hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => {
-      video.play();
+    hls.on(Hls.Events.MANIFEST_PARSED, start);
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal) return;
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+        recovered = true;
+        return hls.recoverMediaError();
+      }
+      hls.destroy();
+      setStatus("Error", "The channel may be offline, geo-blocked or refusing browser playback. Try another one.");
     });
 
   } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
     video.src = channel.url;
-    video.play();
+    start();
   } else {
-    alert("Stream not supported");
+    setStatus("Error", "This browser doesn’t support the stream.");
   }
 }
 
-document.getElementById("search").addEventListener("input", function() {
-  const query = this.value.toLowerCase();
+$("video").addEventListener("playing", () => current && setStatus("Playing"));
+$("video").addEventListener("waiting", () => current && $("error").hidden && setStatus("Loading"));
+$("video").addEventListener("error", () => current && setStatus("Error", "The video couldn’t be loaded. Try another channel."));
+$("retry").onclick = () => current && playStream(current);
 
-  const filtered = allChannels.filter(ch =>
-    ch.name.toLowerCase().includes(query)
-  );
+/* ---------- Search and menu ---------- */
+function clearSearch() {
+  $("search").value = "";
+  filterChannels();
+  $("search").focus();
+}
 
-  displayChannels(filtered);
+let timer;
+$("search").addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(filterChannels, 100);
+});
+$("clear").onclick = clearSearch;
+
+function toggleMenu(open) {
+  $("menu").hidden = !open;
+  $("menuBtn").setAttribute("aria-expanded", open);
+}
+$("menuBtn").onclick = e => { e.stopPropagation(); toggleMenu($("menu").hidden); };
+document.addEventListener("click", e => {
+  const go = e.target.dataset.go;
+  toggleMenu(false);
+  if (go === "search") { $("sidebar").scrollIntoView({ behavior: "smooth" }); $("search").focus({ preventScroll: true }); }
+  if (go === "top") scrollTo({ top: 0, behavior: "smooth" });
+  if (go === "reload") loadPlaylist();
 });
 
 loadPlaylist();
 </script>
-
 </body>
 </html>
